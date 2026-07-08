@@ -1,0 +1,8 @@
+wwwroot\avatars\1785602f-2228-4c38-83e5-be171908dacb_avatar.jpg
+wwwroot\avatars\2d3c0b7d-1a0d-4675-865c-d84fdb25bcbc_avatar.jpg
+wwwroot\avatars\53ca247b-78ee-4179-be6e-9f25078ee7d7_KurbanBayrami2026.png
+wwwroot\avatars\65767cd2-7a96-428d-8aec-afe96f00d04a_avatar.jpg
+wwwroot\uploads\5811c3d5-c6c7-4bb5-b0c8-97d2b4c3341b_01.png
+wwwroot\uploads\a944f563-ea55-47ac-97d9-5783f5b70e16_KurbanBayrami2026 (1).png
+wwwroot\uploads\b228ebe7-0fbf-4cdb-9921-a29eb02790b4_1Mayis2026.png
+wwwroot\avatars\780b1f31-cca4-4ac3-ab03-1cae90d46757_avatar.jpg
