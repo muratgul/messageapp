@@ -879,26 +879,23 @@
     ]
   },
   "packageFolders": {
-    "E:\\NugetPackages": {},
-    "C:\\Program Files\\DevExpress 23.2\\Components\\Offline Packages": {},
+    "C:\\Users\\TA5MG\\.nuget\\packages\\": {},
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "V:\\Repos\\Messaging\\backend\\backend.csproj",
+      "projectUniqueName": "D:\\Repo\\MessageApp\\backend\\backend.csproj",
       "projectName": "backend",
-      "projectPath": "V:\\Repos\\Messaging\\backend\\backend.csproj",
-      "packagesPath": "E:\\NugetPackages",
-      "outputPath": "V:\\Repos\\Messaging\\backend\\obj\\",
+      "projectPath": "D:\\Repo\\MessageApp\\backend\\backend.csproj",
+      "packagesPath": "C:\\Users\\TA5MG\\.nuget\\packages\\",
+      "outputPath": "D:\\Repo\\MessageApp\\backend\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
-        "C:\\Program Files\\DevExpress 23.2\\Components\\Offline Packages",
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
       "configFilePaths": [
-        "C:\\Users\\bim03\\AppData\\Roaming\\NuGet\\NuGet.Config",
-        "C:\\Program Files (x86)\\NuGet\\Config\\DevExpress 23.2.config",
+        "C:\\Users\\TA5MG\\AppData\\Roaming\\NuGet\\NuGet.Config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
@@ -907,7 +904,6 @@
       ],
       "sources": {
         "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
-        "C:\\Program Files\\DevExpress 23.2\\Components\\System\\Components\\Packages": {},
         "C:\\Program Files\\dotnet\\library-packs": {},
         "https://api.nuget.org/v3/index.json": {}
       },

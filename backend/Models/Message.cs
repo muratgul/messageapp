@@ -14,5 +14,6 @@ namespace backend.Models
         public DateTime Timestamp { get; set; } = DateTime.UtcNow;
         public bool DeletedForSender { get; set; } = false;
         public bool DeletedForReceiver { get; set; } = false;
+        public bool IsRead { get; set; } = false;
     }
 }

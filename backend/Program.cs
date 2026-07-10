@@ -126,6 +126,11 @@ using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     dbContext.Database.EnsureCreated();
+    try 
+    {
+        dbContext.Database.ExecuteSqlRaw("ALTER TABLE Messages ADD COLUMN IsRead INTEGER NOT NULL DEFAULT 0;");
+    }
+    catch { }
 }
 
 app.Run();

@@ -186,6 +186,22 @@
   },
   {
     "ContainingType": "backend.Controllers.MessagesController",
+    "Method": "MarkAsRead",
+    "RelativePath": "api/Messages/read/{otherUserId}",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "otherUserId",
+        "Type": "System.String",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "backend.Controllers.MessagesController",
     "Method": "UploadFile",
     "RelativePath": "api/Messages/upload",
     "HttpMethod": "POST",

@@ -86,7 +86,7 @@
 
     <!-- Active Chat Window -->
     <div class="chat-window">
-      <div v-if="activeChat" class="flex-grow" style="display: flex; flex-direction: column; height: 100%;">
+      <div v-if="activeChat" class="flex-grow active-chat-wrapper">
         <!-- Header -->
         <div class="chat-window-header">
           <template v-if="!forwardSelectionMode">
@@ -160,7 +160,7 @@
                 {{ getSenderUsername(msg.senderId) }}
               </span>
 
-            <div class="message-bubble">
+            <div class="message-bubble" :class="{ 'single-emoji-bubble': msg.payload && !msg.payload.file && isSingleEmoji(msg.payload.text) }">
               <!-- Forward Indicator -->
               <div v-if="msg.payload && msg.payload.isForwarded" class="forward-indicator">
                 <Send :size="12" style="margin-right: 4px;" />
@@ -206,20 +206,31 @@
                 </div>
               </div>
 
-              <!-- Message Text -->
-              <div style="white-space: pre-wrap;">{{ msg.payload ? msg.payload.text : '[Şifreli Mesaj]' }}</div>
-              
-              <div class="message-meta">
-                <span>{{ formatTime(msg.timestamp) }}</span>
-                <div class="message-actions-dropdown">
-                  <button class="message-action-btn" @click.stop="toggleMessageDropdown(msg.id)">
-                    <ChevronDown :size="14" />
-                  </button>
-                  <div v-if="activeDropdownMsgId === msg.id" class="message-dropdown-menu">
-                    <button @click="enterForwardSelectionMode(msg.id)">İlet</button>
-                    <button @click="deleteMessage(msg.id, false)">Benden Sil</button>
-                    <button v-if="msg.senderId === currentUser.id" @click="deleteMessage(msg.id, true)" style="color: #ef4444;">Herkesten Sil</button>
-                  </div>
+              <!-- Message Text and Meta -->
+              <div style="display: flex; flex-direction: column;">
+                <div 
+                  style="white-space: pre-wrap; word-break: break-word;"
+                  :class="{ 'single-emoji-text': msg.payload && !msg.payload.file && isSingleEmoji(msg.payload.text) }"
+                  :style="!(msg.payload && !msg.payload.file && isSingleEmoji(msg.payload.text)) ? 'padding-right: 24px;' : 'padding-right: 16px;'"
+                >{{ msg.payload ? msg.payload.text : '[Şifreli Mesaj]' }}</div>
+                
+                <div class="message-meta" :class="{ 'single-emoji-meta': msg.payload && !msg.payload.file && isSingleEmoji(msg.payload.text) }" style="margin-top: -2px; align-self: flex-end; display: flex; align-items: center; gap: 2px;">
+                  <span style="font-size: 10px;">{{ formatTime(msg.timestamp) }}</span>
+                  <span v-if="msg.senderId === currentUser.id && activeChat?.type === 'direct'" style="display: flex; align-items: center;">
+                    <CheckCheck v-if="msg.isRead" :size="14" style="color: #34b7f1;" />
+                    <Check v-else :size="14" />
+                  </span>
+                </div>
+              </div>
+
+              <div class="message-actions-dropdown" style="position: absolute; top: 4px; right: 4px; margin: 0;">
+                <button class="message-action-btn" @click.stop="toggleMessageDropdown(msg.id)" style="padding: 0;">
+                  <ChevronDown :size="14" />
+                </button>
+                <div v-if="activeDropdownMsgId === msg.id" class="message-dropdown-menu">
+                  <button @click="enterForwardSelectionMode(msg.id)">İlet</button>
+                  <button @click="deleteMessage(msg.id, false)">Benden Sil</button>
+                  <button v-if="msg.senderId === currentUser.id" @click="deleteMessage(msg.id, true)" style="color: #ef4444;">Herkesten Sil</button>
                 </div>
               </div>
             </div>
@@ -256,7 +267,14 @@
           </div>
 
           <div class="input-container">
-            <div class="input-actions">
+            <div class="input-actions" style="position: relative;">
+              <button class="action-btn" title="Emoji Ekle" @click="showEmojiPicker = !showEmojiPicker" :disabled="sending">
+                <Smile :size="20" />
+              </button>
+              <div v-if="showEmojiPicker" style="position: absolute; bottom: 50px; left: 0; z-index: 100;">
+                <EmojiPicker :native="true" @select="onSelectEmoji" :disable-skin-tones="true" :theme="theme" class="custom-emoji-picker" />
+              </div>
+
               <button class="action-btn" title="Dosya Ekle" @click="triggerFileInput" :disabled="sending">
                 <Paperclip :size="20" />
               </button>
@@ -663,8 +681,10 @@ import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { HubConnectionBuilder, HubConnection } from '@microsoft/signalr';
 import { 
   UserPlus, Users, LogOut, Shield, FileText, Download, Send, Paperclip, X, Search,
-  Sun, Moon, Info, Trash2, ChevronDown
+  Sun, Moon, Info, Trash2, ChevronDown, Check, CheckCheck, Smile
 } from '@lucide/vue';
+import EmojiPicker from 'vue3-emoji-picker';
+import 'vue3-emoji-picker/css';
 import { 
   retrievePrivateKey, 
   storePrivateKey,
@@ -756,6 +776,10 @@ const groupCreating = ref(false);
 
 // New Message Form State
 const newMessageText = ref('');
+const showEmojiPicker = ref(false);
+const onSelectEmoji = (emoji: any) => {
+  newMessageText.value += emoji.i;
+};
 const selectedFile = ref<File | null>(null);
 const selectedFilePreviewUrl = ref<string | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -774,6 +798,22 @@ const decryptedGroupKeys: Record<string, CryptoKey> = {};
 const formatTime = (timestampStr: string) => {
   const date = new Date(timestampStr);
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
+const isSingleEmoji = (text: string | undefined) => {
+  if (!text) return false;
+  const t = text.trim();
+  if (!t) return false;
+  try {
+    const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
+    const segments = Array.from(segmenter.segment(t));
+    if (segments.length !== 1) return false;
+    return /\p{Extended_Pictographic}/u.test(t);
+  } catch(e) {
+    // Fallback if Segmenter is not available
+    const regex = /^[\p{Extended_Pictographic}\uFE0F\u200D]+$/u;
+    return regex.test(t);
+  }
 };
 
 const formatFileSize = (bytes: number) => {
@@ -1028,6 +1068,14 @@ const selectChat = async (chat: any) => {
         });
       }
       decryptedMessages.value = decMsgs;
+      
+      // Mark as read
+      if (chat.type === 'direct') {
+        fetch(`${API_BASE}/api/messages/read/${chat.id}`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${props.token}` }
+        }).catch(err => console.error('Okundu işaretlenemedi:', err));
+      }
       
       // Trigger background decryption of image attachments
       processFileMessages();
@@ -1428,8 +1476,10 @@ const saveAvatarCropped = async () => {
 };
 
 const sendMessage = async () => {
-  if ((!newMessageText.value.trim() && !selectedFile.value) || sending.value || !activeChat.value) return;
+  if (!activeChat.value) return;
+  if ((!newMessageText.value.trim() && !selectedFile.value) || sending.value) return;
 
+  showEmojiPicker.value = false;
   sending.value = true;
   try {
     let payloadFile = null;
@@ -1665,6 +1715,14 @@ const setupSignalR = () => {
       if (isActiveDirect || isActiveGroup) {
         messages.value.push(msg);
         decryptedMessages.value.push(decryptedMsg);
+        
+        if (isActiveDirect && msg.senderId !== props.currentUser.id) {
+          fetch(`${API_BASE}/api/messages/read/${msg.senderId}`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${props.token}` }
+          }).catch(err => console.error('Okundu işaretlenemedi:', err));
+        }
+
         processFileMessages();
         scrollToBottom();
       } else {
@@ -1697,6 +1755,21 @@ const setupSignalR = () => {
         if (index > -1) {
           chats.value.splice(index, 1);
           chats.value.unshift(chatToUpdate);
+        }
+      }
+    }
+  });
+
+  hubConnection.on('MessagesRead', (readerId: string) => {
+    if (activeChat.value && activeChat.value.type === 'direct' && activeChat.value.id === readerId) {
+      for (const msg of messages.value) {
+        if (msg.senderId === props.currentUser.id) {
+          msg.isRead = true;
+        }
+      }
+      for (const msg of decryptedMessages.value) {
+        if (msg.senderId === props.currentUser.id) {
+          msg.isRead = true;
         }
       }
     }

@@ -74,7 +74,8 @@ namespace backend.Controllers
                 encryptedContent = message.EncryptedContent,
                 encryptedKeyForSender = message.EncryptedKeyForSender,
                 encryptedKeyForReceiver = message.EncryptedKeyForReceiver,
-                timestamp = message.Timestamp
+                timestamp = message.Timestamp,
+                isRead = message.IsRead
             };
 
             // Broadcast via SignalR
@@ -136,7 +137,8 @@ namespace backend.Controllers
                     encryptedContent = m.EncryptedContent,
                     encryptedKeyForSender = m.EncryptedKeyForSender,
                     encryptedKeyForReceiver = m.EncryptedKeyForReceiver,
-                    timestamp = m.Timestamp
+                    timestamp = m.Timestamp,
+                    isRead = m.IsRead
                 })
                 .ToListAsync();
 
@@ -168,7 +170,8 @@ namespace backend.Controllers
                     encryptedContent = m.EncryptedContent,
                     encryptedKeyForSender = m.EncryptedKeyForSender,
                     encryptedKeyForReceiver = m.EncryptedKeyForReceiver,
-                    timestamp = m.Timestamp
+                    timestamp = m.Timestamp,
+                    isRead = m.IsRead
                 })
                 .ToListAsync();
 
@@ -253,6 +256,47 @@ namespace backend.Controllers
                 }
 
                 await _context.SaveChangesAsync();
+            }
+
+            return Ok();
+        }
+
+        [HttpPost("read/{otherUserId}")]
+        public async Task<IActionResult> MarkAsRead(string otherUserId)
+        {
+            var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(currentUserId)) return Unauthorized();
+
+            var unreadMessages = await _context.Messages
+                .Where(m => m.SenderId == otherUserId && m.ReceiverId == currentUserId && !m.IsRead)
+                .ToListAsync();
+
+            if (unreadMessages.Any())
+            {
+                foreach (var message in unreadMessages)
+                {
+                    message.IsRead = true;
+                }
+                await _context.SaveChangesAsync();
+
+                // Notify the sender that their messages have been read by currentUserId
+                lock (ChatHub.UserConnections)
+                {
+                    if (ChatHub.UserConnections.TryGetValue(otherUserId, out var senderConns))
+                    {
+                        foreach (var connId in senderConns)
+                        {
+                            _ = _hubContext.Clients.Client(connId).SendAsync("MessagesRead", currentUserId);
+                        }
+                    }
+                    if (ChatHub.UserConnections.TryGetValue(currentUserId, out var readerConns))
+                    {
+                        foreach (var connId in readerConns)
+                        {
+                            _ = _hubContext.Clients.Client(connId).SendAsync("MessagesRead", currentUserId);
+                        }
+                    }
+                }
             }
 
             return Ok();
